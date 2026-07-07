@@ -1,0 +1,156 @@
+/* ═══════════════════════════════════════════════════════════════
+   ScholarFind — Global Design Tokens
+   Import once in main.jsx / index.css
+   ═══════════════════════════════════════════════════════════════ */
+ 
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap');
+ 
+:root {
+  /* Palette */
+  --navy:         #0b1426;
+  --navy-mid:     #162040;
+  --navy-soft:    #243358;
+  --navy-border:  rgba(255,255,255,.08);
+  --gold:         #f0a500;
+  --gold-light:   #fef3c7;
+  --gold-dark:    #c47f00;
+  --indigo:       #3d5af1;
+  --indigo-light: #eef1fe;
+  --indigo-dark:  #2642c8;
+  --emerald:      #059669;
+  --emerald-light:#ecfdf5;
+  --red:          #dc2626;
+  --red-light:    #fef2f2;
+  --amber:        #d97706;
+  --amber-light:  #fffbeb;
+ 
+  /* Surfaces */
+  --bg-page:      #f4f6fb;
+  --bg-surface:   #ffffff;
+  --bg-surface-2: #f8fafd;
+  --border:       #e4e9f2;
+  --border-strong:#c8d0e0;
+ 
+  /* Text */
+  --text-1:       #0b1426;
+  --text-2:       #4a5568;
+  --text-3:       #8fa3bf;
+  --text-inv:     #ffffff;
+ 
+  /* Typography */
+  --font-display: 'Syne', system-ui, sans-serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+ 
+  /* Radii */
+  --r-xs:  6px;
+  --r-sm:  10px;
+  --r-md:  14px;
+  --r-lg:  18px;
+  --r-xl:  24px;
+  --r-2xl: 32px;
+ 
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(11,20,38,.05);
+  --shadow-sm: 0 2px 8px rgba(11,20,38,.07), 0 1px 2px rgba(11,20,38,.04);
+  --shadow-md: 0 4px 20px rgba(11,20,38,.09), 0 2px 6px rgba(11,20,38,.05);
+  --shadow-lg: 0 12px 40px rgba(11,20,38,.12), 0 4px 12px rgba(11,20,38,.06);
+  --shadow-focus: 0 0 0 3px rgba(61,90,241,.18);
+ 
+  /* Transitions */
+  --ease: cubic-bezier(.4,0,.2,1);
+  --t-fast: 120ms;
+  --t-base: 200ms;
+  --t-slow: 350ms;
+}
+ 
+* { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+body {
+  font-family: var(--font-body);
+  background: var(--bg-page);
+  color: var(--text-1);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+ 
+/* ── Shared utility classes ─────────────────────────────────── */
+ 
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--indigo); color: #fff;
+  font-family: var(--font-body); font-size: 13.5px; font-weight: 600;
+  padding: 10px 20px; border-radius: var(--r-md);
+  border: none; cursor: pointer; text-decoration: none;
+  transition: background var(--t-fast) var(--ease), transform var(--t-fast), box-shadow var(--t-fast);
+  box-shadow: 0 2px 8px rgba(61,90,241,.3);
+}
+.btn-primary:hover { background: var(--indigo-dark); box-shadow: 0 4px 16px rgba(61,90,241,.4); }
+.btn-primary:active { transform: scale(.98); }
+ 
+.btn-gold {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--gold); color: var(--navy);
+  font-family: var(--font-body); font-size: 13.5px; font-weight: 700;
+  padding: 10px 20px; border-radius: var(--r-md);
+  border: none; cursor: pointer; text-decoration: none;
+  transition: background var(--t-fast), transform var(--t-fast);
+  box-shadow: 0 2px 8px rgba(240,165,0,.3);
+}
+.btn-gold:hover { background: var(--gold-dark); }
+.btn-gold:active { transform: scale(.98); }
+ 
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: transparent; color: var(--text-2);
+  font-family: var(--font-body); font-size: 13.5px; font-weight: 600;
+  padding: 9px 16px; border-radius: var(--r-md);
+  border: 1.5px solid var(--border); cursor: pointer; text-decoration: none;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+.btn-ghost:hover { border-color: var(--indigo); color: var(--indigo); background: var(--indigo-light); }
+ 
+.btn-danger {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--red-light); color: var(--red);
+  font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  padding: 7px 14px; border-radius: var(--r-sm);
+  border: 1.5px solid #fca5a5; cursor: pointer;
+  transition: background var(--t-fast);
+}
+.btn-danger:hover { background: #fee2e2; }
+ 
+.input-field {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  color: var(--text-1);
+  background: var(--bg-surface);
+  outline: none;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.input-field:focus { border-color: var(--indigo); box-shadow: var(--shadow-focus); }
+.input-field::placeholder { color: var(--text-3); }
+ 
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+ 
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700;
+  padding: 3px 9px; border-radius: 20px;
+  letter-spacing: .02em;
+}
+.badge-indigo { background: var(--indigo-light); color: var(--indigo); }
+.badge-gold   { background: var(--gold-light);   color: var(--gold-dark); }
+.badge-green  { background: var(--emerald-light); color: var(--emerald); }
+.badge-red    { background: var(--red-light);     color: var(--red); }
+.badge-amber  { background: var(--amber-light);   color: var(--amber); }
+.badge-gray   { background: #f1f5f9;              color: #64748b; }
+ 
