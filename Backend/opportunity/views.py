@@ -1,4 +1,5 @@
-from django.shortcuts import render
+
+
 from django.db.models import Q
 from django.utils.text import slugify
 from django.utils.dateparse import parse_date
@@ -18,48 +19,32 @@ from .serializers import (
 )
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Pagination
+# ─────────────────────────────────────────────────────────────────────────────
+
 class OpportunityPagination(PageNumberPagination):
     page_size             = 12
     page_size_query_param = "page_size"
     max_page_size         = 50
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Opportunities
+# ─────────────────────────────────────────────────────────────────────────────
+
 class OpportunityListView(generics.ListAPIView):
-    """
-    GET /api/opportunities/
-    Query params:
-      search    : free-text search across title, description, keywords
-      category  : scholarship | internship | grant
-      type      : Full Funding | Merit-Based | …
-      level     : Undergraduate | Masters | PhD | Postdoc
-      region    : Africa | Asia | Europe | North America | Global
-      sort      : match (default) | deadline
-      page / page_size
-
-    Web-search fallback
-    ───────────────────
-    When `search` is provided but produces zero DB rows, the view
-    automatically calls `search_and_persist()` which:
-      1. Asks Gemini (with Google Search grounding) for matching results.
-      2. Upserts each result into the Opportunity table.
-      3. Re-runs the DB query so the response shape is identical to a
-         normal DB hit — the frontend needs no changes.
-
-    The fallback is skipped when:
-      - No search term is given (browsing the full catalog).
-      - The DB already has results for this query.
-      - Gemini / the network is unavailable (degrades to empty result set).
-    """
-
     serializer_class   = OpportunityListSerializer
     pagination_class   = OpportunityPagination
     permission_classes = [AllowAny]
 
     def get_queryset(self):
         qs = Opportunity.objects.all()
+
         category = self.request.query_params.get("category")
         if category in ("scholarship", "internship", "grant"):
             qs = qs.filter(category=category)
+
         search = self.request.query_params.get("search", "").strip()
         if search:
             qs = qs.filter(
@@ -73,9 +58,11 @@ class OpportunityListView(generics.ListAPIView):
         opp_type = self.request.query_params.get("type")
         if opp_type:
             qs = qs.filter(type=opp_type)
+
         level = self.request.query_params.get("level")
         if level:
             qs = qs.filter(study_level__icontains=level)
+
         region = self.request.query_params.get("region")
         REGION_MAP = {
             "Africa":        ["Africa", "African", "Sub-Saharan"],
@@ -90,6 +77,7 @@ class OpportunityListView(generics.ListAPIView):
                 region_q |= Q(nationality_restriction__icontains=kw)
                 region_q |= Q(host_country__icontains=kw)
             qs = qs.filter(region_q)
+
         sort = self.request.query_params.get("sort", "match")
         if sort == "deadline":
             from django.db.models.functions import Coalesce
@@ -106,42 +94,57 @@ class OpportunityListView(generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
         search   = request.query_params.get("search", "").strip()
-        if search and not queryset.exists():
-            level = request.query_params.get("level", "")
-            self._web_fallback(search, level)
-            queryset = self.filter_queryset(self.get_queryset())
+        web_new_count = 0
+
+        if search:
+            level       = request.query_params.get("level", "")
+            web_objects = self._web_fallback(search, level)
+
+            if web_objects:
+                existing_ids  = set(queryset.values_list("id", flat=True))
+                web_ids       = [o.id for o in web_objects]
+                new_ids       = [i for i in web_ids if i not in existing_ids]
+                web_new_count = len(new_ids)
+
+                if new_ids:
+                    all_ids  = list(existing_ids) + new_ids
+                    queryset = (
+                        Opportunity.objects
+                        .filter(id__in=all_ids)
+                        .order_by("-match_score", "deadline")
+                    )
+
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
             response   = self.get_paginated_response(serializer.data)
-            # Tell the frontend whether these results came from the web
-            response.data["web_search_used"] = getattr(self, "_used_web_search", False)
+            response.data["web_search_used"] = web_new_count > 0
+            response.data["web_new_count"]   = web_new_count
             return response
 
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
-    def _web_fallback(self, query: str, study_level: str = "") -> None:
-        """
-        Call search_and_persist and flip the flag so the response can
-        tell the frontend it triggered a live web search.
-        """
+    def _web_fallback(self, query: str, study_level: str = "") -> list:
+        if len(query) < 5:
+            return []
         try:
             from .web_search import search_and_persist
-            results = search_and_persist(query, study_level)
-            self._used_web_search = bool(results)
+            return search_and_persist(query, study_level)
         except Exception as exc:
             print(f"OpportunityListView web fallback error: {exc}")
-            self._used_web_search = False
+            return []
 
 
 class OpportunityDetailView(generics.RetrieveAPIView):
-    """GET /api/opportunities/<id>/"""
-
     queryset           = Opportunity.objects.all()
     serializer_class   = OpportunityDetailSerializer
     permission_classes = [AllowAny]
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Bookmarks
+# ─────────────────────────────────────────────────────────────────────────────
 
 class BookmarkListCreateView(generics.ListCreateAPIView):
     serializer_class   = BookmarkSerializer
@@ -155,7 +158,6 @@ class BookmarkListCreateView(generics.ListCreateAPIView):
         )
 
     def create(self, request, *args, **kwargs):
-        # Accept opportunity_id directly — bypass the serializer write field
         opp_id = request.data.get("opportunity_id")
         if not opp_id:
             return Response(
@@ -178,9 +180,8 @@ class BookmarkListCreateView(generics.ListCreateAPIView):
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
 
-class BookmarkDeleteView(generics.DestroyAPIView):
-    """DELETE /api/bookmarks/<opportunity_id>/"""
 
+class BookmarkDeleteView(generics.DestroyAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_object(self):
@@ -196,27 +197,23 @@ class BookmarkDeleteView(generics.DestroyAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Scraping control (admin only)
+# ─────────────────────────────────────────────────────────────────────────────
+
 @api_view(["POST"])
 @permission_classes([IsAdminUser])
 def trigger_scrape(request):
-    """
-    POST /api/scrape/
-    Body (optional): { "sources": ["commonwealth", "daad", "mastercard", "hawaii"] }
-    """
     from .tasks import (
-        scrape_commonwealth,
-        scrape_daad,
-        scrape_mastercard,
-        scrape_hawaii,
+        scrape_commonwealth, scrape_daad,
+        scrape_mastercard, scrape_huawei,
     )
-
     TASK_MAP = {
         "commonwealth": scrape_commonwealth,
         "daad":         scrape_daad,
         "mastercard":   scrape_mastercard,
-        "hawaii":       scrape_hawaii,
+        "huawei":       scrape_huawei,
     }
-
     sources = request.data.get("sources", list(TASK_MAP.keys()))
     invalid = [s for s in sources if s not in TASK_MAP]
     if invalid:
@@ -224,12 +221,10 @@ def trigger_scrape(request):
             {"error": f"Unknown sources: {invalid}. Valid: {list(TASK_MAP.keys())}"},
             status=status.HTTP_400_BAD_REQUEST,
         )
-
     task_ids = {}
     for source in sources:
         result = TASK_MAP[source].delay()
         task_ids[source] = result.id
-
     return Response(
         {"message": "Scraping tasks enqueued.", "task_ids": task_ids},
         status=status.HTTP_202_ACCEPTED,
@@ -239,19 +234,15 @@ def trigger_scrape(request):
 @api_view(["GET"])
 @permission_classes([IsAdminUser])
 def scrape_logs(request):
-    """GET /api/scrape/logs/ — last 50 scraping runs."""
     logs = ScrapeLog.objects.all()[:50]
     return Response(ScrapeLogSerializer(logs, many=True).data)
 
-class SaveExternalOpportunityView(APIView):
-    """
-    POST /api/opportunities/save-external/
-    Upserts a web-found scholarship into the Opportunity table.
-    Returns the opportunity id so the frontend can bookmark it immediately.
 
-    Also exposes `save_external` as a static method so GeminiChatView
-    can call it directly without an HTTP round-trip.
-    """
+# ─────────────────────────────────────────────────────────────────────────────
+# Save externally-discovered opportunity
+# ─────────────────────────────────────────────────────────────────────────────
+
+class SaveExternalOpportunityView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -264,15 +255,24 @@ class SaveExternalOpportunityView(APIView):
     @staticmethod
     def save_external(data: dict) -> dict:
         """
-        Reusable upsert — called from the API view AND from GeminiChatView.
-        Dedup key: source="web"  +  source_id=slugify(title+host_country).
+        Upsert one web-found opportunity into the Opportunity table.
+        All CharField values are truncated to their model max_length so
+        PostgreSQL never raises StringDataRightTruncation.
         """
-        title = data.get("title", "").strip()
+        title = (data.get("title") or "").strip()
         if not title:
             return {"error": "title is required"}
 
-        host_country = data.get("host_country", "Various")
+        # Truncate to model field max_length values
+        title        = title[:300]
+        host_country = (data.get("host_country") or "Various").strip()[:100]
         source_id    = slugify(f"{title}-{host_country}")[:200]
+        raw_type     = (data.get("type") or "")[:50]
+        organization = (data.get("organization") or "")[:200]
+        amount       = (data.get("amount") or "")[:100]
+        url          = (data.get("url") or "")[:500]
+        study_level  = (data.get("study_level") or "")[:50]
+        nat_restrict = (data.get("nationality_restriction") or "")[:200]
 
         raw_deadline = data.get("deadline")
         deadline = None
@@ -282,8 +282,6 @@ class SaveExternalOpportunityView(APIView):
             except Exception:
                 deadline = None
 
-        # Infer category from the type string
-        raw_type = data.get("type", "")
         if "internship" in raw_type.lower():
             category = "internship"
         elif "grant" in raw_type.lower():
@@ -297,20 +295,19 @@ class SaveExternalOpportunityView(APIView):
             defaults={
                 "title":                   title,
                 "host_country":            host_country,
-                "amount":                  data.get("amount", ""),
+                "amount":                  amount,
                 "deadline":                deadline,
                 "type":                    raw_type or "Unknown",
-                "description":             data.get("description", ""),
-                "url":                     data.get("url", ""),
-                "organization":            data.get("organization", ""),
+                "description":             (data.get("description") or ""),
+                "url":                     url,
+                "organization":            organization,
                 "category":                category,
-                "study_level":             data.get("study_level", ""),
+                "study_level":             study_level,
                 "eligibility":             [],
                 "major_keywords":          [],
                 "benefits":                [],
-                "nationality_restriction": "",
+                "nationality_restriction": nat_restrict,
                 "match_score":             75,
             },
         )
-
         return {"id": obj.id, "title": obj.title, "created": created}

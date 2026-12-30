@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -9,7 +10,6 @@ import {
 import api from "../utils/api";   
 
 
-// ── Static demo data with category field ─────────────────────────────────────
 const DEMO_OPPORTUNITIES = [
   // Scholarships
   { id: 1, category: "scholarship", title: "Commonwealth Shared Scholarship", amount: "$18,000/yr", deadline: "2026-07-30", type: "Full Funding", study_level: "Masters/PhD", nationality_restriction: "Commonwealth", match_score: 94, host_country: "UK", major_keywords: ["Engineering", "Computer Science"] },
@@ -138,8 +138,9 @@ export default function Opportunities() {
   const [opportunities, setOpportunities]   = useState([]);
   const [search, setSearch]                 = useState("");
   const [loading, setLoading]               = useState(false);
-  const [webSearchUsed, setWebSearchUsed]   = useState(false);   // ← NEW
-  const [webSearching, setWebSearching]     = useState(false);   // ← NEW: shows "searching web…" state
+  const [webSearchUsed, setWebSearchUsed]   = useState(false);
+  const [webNewCount, setWebNewCount]       = useState(0);
+  const [webSearching, setWebSearching]     = useState(false); 
   const [page, setPage]                     = useState(1);
   const [totalPages, setTotalPages]         = useState(1);
   const [showFilters, setShowFilters]       = useState(false);
@@ -158,7 +159,8 @@ export default function Opportunities() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      setWebSearchUsed(false);    // reset banner on every new query
+      setWebSearchUsed(false);
+      setWebNewCount(0);
       setWebSearching(false);
 
       try {
@@ -186,6 +188,7 @@ export default function Opportunities() {
         // working), we show a "searching the web…" sub-state.
         if (data.web_search_used) {
           setWebSearchUsed(true);
+          setWebNewCount(data.web_new_count ?? 0);
         }
 
       } catch {
@@ -248,6 +251,7 @@ export default function Opportunities() {
     }
   };
 
+  // ── Filter helpers ────────────────────────────────────────────────────────
   const toggleFilter = (cat, val) => {
     setActiveFilters((prev) => {
       const arr = prev[cat].includes(val)
@@ -393,7 +397,7 @@ export default function Opportunities() {
       {/* ── Web-search banner ─────────────────────────────────────────────── */}
       {/* Shows when the backend had to call Gemini because DB had no results. */}
       <AnimatePresence>
-        {webSearchUsed && !loading && (
+        {webSearchUsed && webNewCount > 0 && !loading && (
           <motion.div
             key="web-banner"
             initial={{ opacity: 0, y: -6 }}
@@ -411,8 +415,7 @@ export default function Opportunities() {
           >
             <Globe size={14} style={{ flexShrink: 0 }} />
             <span>
-              No saved results found — these are <strong>live web results</strong> retrieved by the AI.
-              They have been saved and will appear instantly on your next search.
+              Found <strong>{webNewCount} new result{webNewCount !== 1 ? "s" : ""}</strong> from a live web search — added to your catalog.
             </span>
           </motion.div>
         )}
@@ -503,3 +506,4 @@ export default function Opportunities() {
     </motion.div>
   );
 }
+

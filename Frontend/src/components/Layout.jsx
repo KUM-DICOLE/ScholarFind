@@ -203,33 +203,34 @@ export default function Layout() {
   };
 
   const S = `
-    * { font-family: ${FONT}; }
-    .sf-layout { min-height:100vh; display:flex; flex-direction:column; }
+    * { font-family: ${FONT}; box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .sf-layout { min-height:100vh; display:flex; flex-direction:column; width:100%; max-width:100%; overflow-x:hidden; }
     .sf-announce {
       background: linear-gradient(90deg, #3d5af1, #5b21b6);
       text-align:center; padding:7px 16px; font-size:12.5px;
       color:rgba(255,255,255,.88); display:flex; align-items:center;
-      justify-content:center; gap:8px; font-family:${FONT};
+      justify-content:center; gap:8px; font-family:${FONT}; flex-wrap:wrap;
     }
     .sf-announce a { color:#f0a500; font-weight:700; text-decoration:none; }
-    .sf-header { background:#0b1426; position:sticky; top:0; z-index:100; border-bottom:1px solid rgba(255,255,255,.08); }
+    .sf-header { background:#0b1426; position:sticky; top:0; z-index:100; border-bottom:1px solid rgba(255,255,255,.08); width:100%; }
     .sf-header-inner { max-width:1280px; margin:0 auto; padding:0 28px; height:64px; display:flex; align-items:center; }
     .sf-logo { display:flex; align-items:center; gap:10px; text-decoration:none; flex-shrink:0; margin-right:36px; }
     .sf-logo-mark { width:36px; height:36px; background:#f0a500; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#0b1426; }
     .sf-logo-name { font-size:17px; font-weight:800; color:#fff; letter-spacing:-0.3px; }
     .sf-logo-name em { color:#f0a500; font-style:normal; }
-    .sf-nav { display:flex; align-items:center; gap:2px; flex:1; }
+    .sf-nav { display:flex; align-items:center; gap:2px; flex:1; min-width:0; }
     .sf-navlink {
       display:flex; align-items:center; gap:6px; padding:7px 13px;
       border-radius:8px; font-size:13.5px; font-weight:600; font-family:${FONT};
       text-decoration:none; transition:all .12s;
-      color:rgba(255,255,255,.6); position:relative;
+      color:rgba(255,255,255,.6); position:relative; white-space:nowrap;
     }
     .sf-navlink:hover { background:rgba(255,255,255,.07); color:rgba(255,255,255,.9); }
     .sf-navlink.active { background:rgba(61,90,241,.18); color:#fff; }
     .sf-navlink.active.chat-link { background:rgba(240,165,0,.15); color:#f0a500; }
     .sf-navlink.chat-link:hover { background:rgba(240,165,0,.1); color:#f0a500; }
-    .sf-right { display:flex; align-items:center; gap:8px; margin-left:auto; }
+    .sf-right { display:flex; align-items:center; gap:8px; margin-left:auto; flex-shrink:0; }
     .sf-icon-btn {
       width:36px; height:36px; border-radius:8px;
       background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.08);
@@ -280,8 +281,10 @@ export default function Layout() {
     .dd-menu-item.danger { color:#dc2626; }
     .dd-menu-item.danger:hover { background:#fef2f2; }
     .dd-sep { height:1px; background:#e4e9f2; margin:4px 0; }
-    .sf-main { flex:1; width:100%; }
-    .sf-footer { background:#0b1426; margin-top:auto; }
+    .sf-main { flex:1 1 auto; width:100%; min-width:0; }
+    .sf-page-container { max-width:1280px; margin:0 auto; width:100%; padding:28px; box-sizing:border-box; min-width:0; }
+    @media(max-width:640px) { .sf-page-container { padding:16px; } }
+    .sf-footer { background:#0b1426; margin-top:auto; width:100%; }
     .sf-footer-body { max-width:1280px; margin:0 auto; padding:56px 28px 32px; }
     .sf-footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:48px; padding-bottom:40px; border-bottom:1px solid rgba(255,255,255,.08); }
     .sf-footer-desc { font-size:13.5px; color:rgba(255,255,255,.4); line-height:1.7; max-width:260px; margin-bottom:20px; }
@@ -292,14 +295,14 @@ export default function Layout() {
     .sf-footer-col-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:rgba(255,255,255,.35); margin-bottom:16px; }
     .sf-footer-lnk { display:block; font-size:13.5px; color:rgba(255,255,255,.5); text-decoration:none; margin-bottom:10px; transition:color .12s; }
     .sf-footer-lnk:hover { color:rgba(255,255,255,.88); }
-    .sf-newsletter-input { flex:1; padding:8px 12px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); border-radius:8px; font-family:${FONT}; font-size:13px; color:#fff; outline:none; transition:border-color .12s; }
+    .sf-newsletter-input { flex:1; min-width:0; padding:8px 12px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); border-radius:8px; font-family:${FONT}; font-size:13px; color:#fff; outline:none; transition:border-color .12s; }
     .sf-newsletter-input::placeholder { color:rgba(255,255,255,.3); }
     .sf-newsletter-input:focus { border-color:rgba(240,165,0,.5); }
-    .sf-newsletter-btn { padding:8px 14px; background:#f0a500; color:#0b1426; font-size:12px; font-weight:700; border:none; border-radius:8px; cursor:pointer; font-family:${FONT}; transition:background .12s; }
+    .sf-newsletter-btn { padding:8px 14px; background:#f0a500; color:#0b1426; font-size:12px; font-weight:700; border:none; border-radius:8px; cursor:pointer; font-family:${FONT}; transition:background .12s; flex-shrink:0; }
     .sf-newsletter-btn:hover { background:#c47f00; }
     .sf-newsletter-btn:disabled { opacity:0.6; cursor:not-allowed; }
     @media(max-width:900px) { .sf-footer-grid{grid-template-columns:1fr 1fr;gap:32px;} .sf-footer-brand-col{grid-column:1/-1;} }
-    @media(max-width:640px) { .sf-main{padding:0;} .sf-footer-body{padding:36px 16px 24px;} .sf-footer-grid{grid-template-columns:1fr;} }
+    @media(max-width:640px) { .sf-footer-body{padding:36px 16px 24px;} .sf-footer-grid{grid-template-columns:1fr;} }
   `;
 
   return (
@@ -423,7 +426,9 @@ export default function Layout() {
         <motion.main className="sf-main"
           initial={{ opacity:0, y:8 }} animate={{ opacity:1, y:0 }}
           exit={{ opacity:0 }} transition={{ duration:.25 }} key={location.pathname}>
-          <Outlet />
+          <div className="sf-page-container">
+            <Outlet />
+          </div>
         </motion.main>
 
         {/* ── Footer ──────────────────────────────────────────────────────── */}
@@ -439,7 +444,7 @@ export default function Layout() {
                   AI-powered scholarship discovery for students worldwide. We match your academic
                   profile with thousands of funding opportunities every day.
                 </p>
-                <div style={{ display:"flex", gap:24, marginBottom:20 }}>
+                <div style={{ display:"flex", gap:24, marginBottom:20, flexWrap:"wrap" }}>
                   {[["12k+","Scholarships"],["180+","Countries"],["$2.4B","Funding"]].map(([n,l]) => (
                     <div key={l}>
                       <span className="sf-footer-stat-num">{n}</span>
@@ -466,11 +471,11 @@ export default function Layout() {
 
             {/* Bottom */}
             <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:32, flexWrap:"wrap", paddingTop:28 }}>
-              <div>
+              <div style={{ minWidth:0 }}>
                 <div style={{ fontSize:13, fontWeight:700, color:"rgba(255,255,255,.5)", marginBottom:8 }}>
                   Get weekly scholarship alerts
                 </div>
-                <div style={{ display:"flex", gap:8 }}>
+                <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                   <input
                     className="sf-newsletter-input"
                     type="email"
@@ -489,7 +494,7 @@ export default function Layout() {
               </div>
               <div style={{ display:"flex", flexDirection:"column", gap:8, alignItems:"flex-end" }}>
                 <span style={{ fontSize:12.5, color:"rgba(255,255,255,.28)" }}>© 2026 ScholarFind. All rights reserved.</span>
-                <div style={{ display:"flex", gap:18 }}>
+                <div style={{ display:"flex", gap:18, flexWrap:"wrap" }}>
                   {["Privacy","Terms","Cookies"].map(t => (
                     <a key={t} href={`/${t.toLowerCase()}`}
                       style={{ fontSize:12.5, color:"rgba(255,255,255,.3)", textDecoration:"none" }}

@@ -14,7 +14,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-41e$u4z5(81oja930*l&l6v(6t=g_dk@+@rcqi#qn3r#)dsc##'
 
-# SECURITY WARNING: don't run with debug turned on in production!
+
 DEBUG = True
 
 ALLOWED_HOSTS = []
@@ -109,10 +109,22 @@ REST_FRAMEWORK = {
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql_psycopg2',
+        'NAME': 'scholarship-aggregator',
+        'USER': 'postgres',
+        'PASSWORD': 'Admin',
+        'HOST': 'localhost',
+        'PORT': '5432',
+        
     }
 }
 
@@ -164,17 +176,63 @@ SIMPLE_JWT = {
 }
 
 # ── Celery───
+# CELERY_BROKER_URL        = "redis://localhost:6379/0"
+# CELERY_RESULT_BACKEND    = "django-db"   # stores results in Django DB via django-celery-results
+# CELERY_ACCEPT_CONTENT    = ["json"]
+# CELERY_TASK_SERIALIZER   = "json"
+# CELERY_RESULT_SERIALIZER = "json"
+# CELERY_TIMEZONE          = "UTC"
+
+# # ── Celery Beat schedule (daily at 02:00 UTC, staggered by 10 min) ───────────
+# from celery.schedules import crontab
+
+# CELERY_BEAT_SCHEDULE = {
+#     "scrape-commonwealth-daily": {
+#         "task":     "opportunity.tasks.scrape_commonwealth",
+#         "schedule": crontab(hour=2, minute=0),
+#     },
+#     "scrape-daad-daily": {
+#         "task":     "opportunity.tasks.scrape_daad",
+#         "schedule": crontab(hour=2, minute=10),
+#     },
+#     "scrape-mastercard-daily": {
+#         "task":     "opportunity.tasks.scrape_mastercard",
+#         "schedule": crontab(hour=2, minute=20),
+#     },
+#     "scrape-hawaii-daily": {
+#         "task":     "opportunity.tasks.scrape_hawaii",
+#         "schedule": crontab(hour=2, minute=30),
+#     },
+# }
+
+
 CELERY_BROKER_URL        = "redis://localhost:6379/0"
-CELERY_RESULT_BACKEND    = "django-db"   # stores results in Django DB via django-celery-results
+CELERY_RESULT_BACKEND    = "django-db"
 CELERY_ACCEPT_CONTENT    = ["json"]
 CELERY_TASK_SERIALIZER   = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE          = "UTC"
-
-# ── Celery Beat schedule (daily at 02:00 UTC, staggered by 10 min) ───────────
+ 
 from celery.schedules import crontab
-
+ 
 CELERY_BEAT_SCHEDULE = {
+ 
+    # ── PRIMARY: run all scrapers + delete expired every day at 06:00 UTC ──
+    "scrape-all-opportunities-daily": {
+        "task":     "opportunity.tasks.scrape_all_opportunities",
+        "schedule": crontab(hour=6, minute=0),
+        # This single task replaces the four individual ones below.
+        # It runs 18 portal scrapers and guarantees 20+ new opportunities.
+    },
+ 
+    # ── CLEANUP only: also run at midnight to keep DB tidy ─────────────────
+    "cleanup-expired-midnight": {
+        "task":     "opportunity.tasks.cleanup_expired",
+        "schedule": crontab(hour=0, minute=0),
+    },
+ 
+    # ── Legacy tasks kept so existing Beat entries don't throw errors ───────
+    # You can delete these four once you confirm the new task works.
     "scrape-commonwealth-daily": {
         "task":     "opportunity.tasks.scrape_commonwealth",
         "schedule": crontab(hour=2, minute=0),
@@ -192,4 +250,4 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(hour=2, minute=30),
     },
 }
-
+ 

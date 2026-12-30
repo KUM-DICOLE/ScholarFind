@@ -1,0 +1,15 @@
+# Python / Django
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+# Environment and secret files
+.env
+.env.*
+Backend/.env
+
+# Node / Vite
+node_modules/
+dist/

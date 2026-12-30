@@ -179,7 +179,7 @@ export default function OpportunityDetail() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ maxWidth: 920, margin: "0 auto" }}>
       <style>{`
-        .detail-grid { display:grid; grid-template-columns:1fr 300px; gap:24px; align-items:start; }
+        .detail-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:24px; align-items:start; }
         @media(max-width:768px){ .detail-grid { grid-template-columns:1fr; } }
       `}</style>
 
@@ -317,3 +317,4 @@ export default function OpportunityDetail() {
     </motion.div>
   );
 }
+  
